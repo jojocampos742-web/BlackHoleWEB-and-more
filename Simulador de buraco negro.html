@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de buraco negro</title>
+<meta name="claude:search" content="Simulador animado de um buraco negro com disco de gás curvado pela gravidade. Muda a massa, lança sondas, vê um astronauta congelar e desaparecer, lê teorias e escreve a tua.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:#05040d;color:#e8e4f5;font:16px/1.7 Sora,system-ui,sans-serif}
+main{max-width:820px;margin:auto;padding:20px 16px 60px}
+h1{font-size:clamp(2rem,7vw,3.4rem);line-height:1.1;margin:8px 0;font-weight:800;letter-spacing:-.02em;background:linear-gradient(135deg,#ffe2b0,#ff9d3c 60%,#ffc27a);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{margin-top:44px;color:#ffc27a;font-weight:700;letter-spacing:-.01em}
+canvas{width:100%;display:block;background:#000;border-radius:16px;cursor:crosshair;transition:box-shadow .3s ease}
+canvas:hover{box-shadow:0 0 0 1px #3b336680,0 10px 30px -10px #ff9d3c55}
+input{width:100%;accent-color:#ff9d3c}
+input[type=range]{cursor:pointer;height:28px;transition:filter .15s ease}
+input[type=range]:hover{filter:brightness(1.15)}
+button{font:inherit;padding:10px 18px;border:0;border-radius:99px;background:#ff9d3c;color:#190a00;font-weight:700;margin-right:8px;cursor:pointer;transition:transform .12s ease,filter .15s ease,box-shadow .15s ease}
+button:hover{filter:brightness(1.1);box-shadow:0 4px 18px -5px #ff9d3c90}
+button:active{transform:scale(.95)}
+button+button{background:#201b3d;color:#e8e4f5}
+dt{font-weight:700;margin-top:20px}dd{margin:4px 0;color:#bbb5d6}
+textarea{width:100%;min-height:110px;font:inherit;padding:12px;border-radius:12px;border:1px solid #3b3366;background:#100d24;color:inherit;transition:border-color .2s ease,box-shadow .2s ease}
+textarea:focus{outline:none;border-color:#ff9d3c;box-shadow:0 0 0 3px #ff9d3c33}
+output,#rel{color:#ffc27a}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}nav button{margin:0;background:#201b3d;color:#e8e4f5;font-size:.85rem;transition:transform .12s ease,background .15s ease}nav button:hover{transform:translateY(-2px)}nav button[aria-selected=true]{background:#ff9d3c;color:#190a00}
+section[hidden]{display:none}section{animation:entra .45s ease both}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.op{margin:0 6px 8px 0;background:#201b3d!important;color:#e8e4f5!important;font-size:.85rem;cursor:pointer;transition:transform .12s ease,box-shadow .15s ease}.op:hover{transform:translateY(-1px)}
+.op[aria-pressed=true]{background:#ff9d3c!important;color:#190a00!important;box-shadow:0 3px 14px -3px #ff9d3c90}
+.velg{display:inline-flex;align-items:center;gap:0;color:#8d86ad;font-size:.85rem;white-space:nowrap}.velg .op{padding:6px 12px}
+.cena{cursor:default}.ficha{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.ficha div{flex:1 1 140px;background:#100d24;border-radius:12px;padding:8px 12px;transition:transform .15s ease,background .15s ease}
+.ficha div:hover{transform:translateY(-3px);background:#15112c}
+.ficha small{display:block;color:#8d86ad}.ficha b{color:#ffc27a;font-weight:600}
+.passo{min-height:6.8em}.passo strong{color:#ffc27a}
+</style>
+</head>
+<body>
+<main>
+<h1>Buracos negros</h1>
+<nav role="tablist"><button role="tab" data-t="vida">Tempo de uma estrela</button><button role="tab" data-t="beira">À beira do buraco negro</button><button role="tab" data-t="surge">Como surge um buraco negro</button><button role="tab" data-t="branco">Irmãos opostos</button><button role="tab" data-t="neutroes">Parecidos mas diferentes</button></nav>
+<section id="beira">
+<p>Toca na imagem para soltar uma sonda, ou solta o astronauta e observa de longe.</p>
+<canvas id="c" aria-label="Buraco negro com disco de gás brilhante"></canvas>
+<p id="rel" aria-live="off">&nbsp;</p>
+<button id="am">Soltar astronauta</button><button id="cl">Limpar</button>
+<p><label for="m">Massa: <output id="mo"></output></label><input id="m" type="range" min="0.7" max="9.7" step="0.1" value="6.6"></p>
+<p id="info"></p>
+
+<h2>O que estás a ver</h2>
+<dl>
+<dt>A sombra negra</dt><dd>É maior do que o próprio horizonte de eventos (cerca de 2,6 vezes), porque a gravidade captura a luz que passa perto.</dd>
+<dt>O arco por cima e por baixo</dt><dd>É a parte do disco que está atrás. A gravidade curva a luz e deixa-nos ver o que devia estar escondido.</dd>
+<dt>Um lado mais brilhante</dt><dd>O gás desse lado vem na nossa direção a uma velocidade enorme, e isso aumenta o brilho.</dd>
+<dt>O anel fino</dt><dd>Luz que deu a volta ao buraco negro antes de escapar.</dd>
+</dl>
+<h2>Teorias</h2>
+<dl>
+<dt>O astronauta congelado</dt><dd>Visto de fora, ele abranda, parece parar junto à borda, fica vermelho e apaga-se. Para ele, o relógio anda normal e atravessa o horizonte.</dd>
+<dt>Espaguetificação</dt><dd>A diferença de gravidade entre os pés e a cabeça estica o corpo. Nos buracos negros pequenos acontece antes da borda.</dd>
+<dt>Radiação Hawking (prevista, não observada)</dt><dd>O buraco negro perde massa muito devagar. Os pequenos são mais quentes e evaporam primeiro.</dd>
+<dt>Singularidade (em aberto)</dt><dd>Einstein prevê densidade infinita no centro. Muitos físicos pensam que falta uma teoria de gravidade quântica.</dd>
+<dt>Buraco branco (hipótese)</dt><dd>Uma região de onde só se sai. Existe na matemática, mas nunca foi visto.</dd>
+</dl>
+</section>
+<section id="vida" hidden>
+<h2>A vida de uma estrela</h2>
+<p>O destino depende sobretudo da massa com que nasce. Escolhe uma e vê a história até ao fim.</p>
+<div role="group" aria-label="Massa da estrela"><button class="op" data-via="0" aria-pressed="false">Como o Sol</button><button class="op" data-via="1" aria-pressed="false">12 vezes o Sol</button><button class="op" data-via="2" aria-pressed="true">30 vezes o Sol</button></div>
+<canvas id="v" class="cena" aria-label="Animação da vida de uma estrela"></canvas>
+<p><button class="op" id="vplay">▶ Ver a história</button> <span class="velg" role="group" aria-label="Velocidade">Velocidade: <button class="op vel" data-vvel="1" aria-pressed="true">1×</button><button class="op vel" data-vvel="2" aria-pressed="false">2×</button><button class="op vel" data-vvel="4" aria-pressed="false">4×</button></span></p>
+<input id="fase" type="range" min="0" max="1000" value="0" aria-label="Tempo da vida da estrela">
+<p class="passo" id="ft" aria-live="polite"></p>
+<div class="ficha"><div><small>Quanto dura</small><b id="vd"></b></div><div><small>Temperatura</small><b id="vt"></b></div><div><small>Tamanho</small><b id="vr"></b></div></div>
+<p><small>Os tamanhos no desenho estão comprimidos para caberem no ecrã. Os valores são aproximados.</small></p>
+</section>
+<section id="surge" hidden>
+<h2>Como surge um buraco negro</h2>
+<p>Um corte numa estrela com cerca de 25 vezes a massa do Sol. Por dentro, ela ganha camadas como uma cebola, cada vez mais depressa.</p>
+<canvas id="s" class="cena" aria-label="Corte das camadas de uma estrela até ao colapso"></canvas>
+<p><button class="op" id="splay">▶ Ver o colapso</button> <span class="velg" role="group" aria-label="Velocidade">Velocidade: <button class="op vel" data-svel="1" aria-pressed="true">1×</button><button class="op vel" data-svel="2" aria-pressed="false">2×</button><button class="op vel" data-svel="4" aria-pressed="false">4×</button></span></p>
+<input id="sf" type="range" min="0" max="1000" value="0" aria-label="Fases até ao colapso">
+<p class="passo" id="st" aria-live="polite"></p>
+<p>E no fim?</p>
+<div role="group" aria-label="Final do colapso"><button class="op" data-fim="0" aria-pressed="true">Supernova</button><button class="op" data-fim="1" aria-pressed="false">Colapso silencioso</button></div>
+<p><small>Desenho fora de escala: o núcleo real é minúsculo comparado com a estrela. As durações vêm de modelos e mudam com a massa.</small></p>
+</section>
+<section id="branco" hidden>
+<h2>Irmãos opostos: o buraco branco</h2>
+<p>Toca num dos lados para atirar uma sonda. Vê o que acontece em cada um.</p>
+<canvas id="b" aria-label="Buraco negro à esquerda e buraco branco à direita"></canvas>
+<p><button class="op" id="inv" aria-pressed="false">⏪ Passar o filme ao contrário</button></p>
+<p class="passo" id="bt" aria-live="polite"></p>
+<dl><dt>Não é antigravidade</dt><dd>Visto de fora, um buraco branco também puxaria, como um buraco negro. A diferença está na borda: num só se entra, no outro só se sai.</dd><dt>Porque ninguém viu um</dt><dd>Aparece nas equações de Einstein, mas não se conhece uma forma natural de o criar, e os cálculos indicam que seria muito instável.</dd></dl>
+</section>
+<section id="neutroes" hidden>
+<h2>Parecidos mas diferentes: estrela de neutrões</h2>
+<p>Este é um pulsar: roda e varre o espaço com um feixe. Só o vemos piscar quando o feixe aponta para nós.</p>
+<canvas id="n" class="cena" aria-label="Pulsar a rodar e o sinal recebido na Terra"></canvas>
+<p><button class="op" id="som" aria-pressed="false">🔈 Ouvir o pulsar</button></p>
+<p><label for="rot">Rotação (em câmara lenta)</label><input id="rot" type="range" min="0.3" max="5" step="0.1" value="1"></p>
+<p><label for="mn">Deita-lhe matéria em cima: <output id="mno"></output></label><input id="mn" type="range" min="1.2" max="2.6" step="0.05" value="1.4"></p>
+<p class="passo" id="nt" aria-live="polite"></p>
+<div class="ficha"><div><small>Diâmetro</small><b>20 a 25 km, uma cidade</b></div><div><small>Uma colher de chá</small><b>milhares de milhões de toneladas</b></div><div><small>Recorde de rotação conhecido</small><b>716 voltas por segundo</b></div></div>
+<p><strong>A grande diferença:</strong> tem uma superfície sólida e deixa a luz sair. Um buraco negro não tem nenhuma das duas coisas.</p>
+</section>
+<h2>O que eu acho</h2>
+<textarea id="t1" aria-label="O que eu acho" placeholder="Eu acho que no centro há…"></textarea>
+<h2>A minha teoria</h2>
+<textarea id="t2" aria-label="A minha teoria" placeholder="A minha teoria é que… Daria para testar se…"></textarea>
+<p><small>Simulação artística e simplificada. O texto fica só neste navegador, quando possível.</small></p>
+</main>
+<script>
+const $=id=>document.getElementById(id),c=$('c'),x=c.getContext('2d'),TAU=Math.PI*2;
+let W=360,H=300,R,sondas=[],astro=null;
+const calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function size(){if(!c.clientWidth)return;const d=devicePixelRatio||1;W=c.clientWidth;H=Math.max(300,Math.min(520,W*.75));c.style.height=H+'px';c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);massa()}
+function massa(){const e=+$('m').value,M=10**e;R=Math.min(W,H)*(.09+e*.006);
+$('mo').textContent=Math.round(M).toLocaleString('pt')+' massas solares';
+$('info').textContent='Diâmetro do horizonte: cerca de '+Math.round(5.9*M).toLocaleString('pt')+' km. '+(M<1e4?'O astronauta vira espaguete antes da borda.':M<1e6?'A maré na borda ainda é perigosa.':'Ele cruzaria a borda quase sem sentir a maré.')}
+const gas=Array.from({length:2600},()=>({r:1.35+Math.random()**1.7*2.6,a:Math.random()*TAU}));
+const estrelas=Array.from({length:220},()=>({x:Math.random()-.5,y:Math.random()-.5,s:Math.random()*1.4}));
+$('m').oninput=massa;addEventListener('resize',size);size();
+function ponto(px,py,s,cor){x.fillStyle=cor;x.fillRect(px,py,s,s)}
+function disco(frente){for(const p of gas){
+const co=Math.cos(p.a),se=Math.sin(p.a),r=p.r*R,
+luz=Math.max(.08,(1-(p.r-1.35)/2.7)*(1-.7*co)),
+cor=`hsla(${48-p.r*9},100%,${88-p.r*13}%,${Math.min(1,luz)})`;
+if((se>0)===frente)ponto(co*r,se*r*.2,2,cor);
+if(!frente&&se<0){const q=R*(1.08+(p.r-1.35)*.3);ponto(co*q,se*q,1.8,cor);
+if(p.r<2.3){const b=R*(1.04+(p.r-1.35)*.12);ponto(co*b,-se*b,1,cor)}}}}
+function frame(){
+x.globalCompositeOperation='source-over';x.fillStyle='#000';x.fillRect(0,0,W,H);x.save();x.translate(W/2,H/2);
+const E=R*1.5;
+for(const s of estrelas){const px=s.x*W,py=s.y*H,r=Math.hypot(px,py)||1,k=(r+Math.sqrt(r*r+4*E*E))/2/r;ponto(px*k,py*k,s.s,'#cfd6ff')}
+if(!calmo)for(const p of gas)p.a+=.045/p.r**1.5;
+x.globalCompositeOperation='lighter';disco(false);
+x.globalCompositeOperation='source-over';x.fillStyle='#000';x.beginPath();x.arc(0,0,R,0,TAU);x.fill();
+x.shadowColor='#ff9d3c';x.shadowBlur=18;x.strokeStyle='#ffe2b0';x.lineWidth=1.5;x.beginPath();x.arc(0,0,R*1.03,0,TAU);x.stroke();x.shadowBlur=0;
+x.globalCompositeOperation='lighter';disco(true);x.globalCompositeOperation='source-over';
+sondas=sondas.filter(s=>{for(let i=0;i<4;i++){const r=Math.hypot(s.x,s.y);if(r<R)return false;
+const a=R*5/(r-R*.5)**2/4;s.vx-=a*s.x/r;s.vy-=a*s.y/r;s.x+=s.vx/4;s.y+=s.vy/4}
+s.t.push([s.x,s.y]);if(s.t.length>60)s.t.shift();
+for(const[a,b]of s.t)ponto(a,b,2,'#6fd8ff66');ponto(s.x-3,s.y-3,6,'#9fe6ff');return true});
+if(astro){
+astro.n++;astro.d+=(R*1.06-astro.d)*.012;
+const f=Math.max(0,(astro.d-R*1.06)/(astro.d0-R*1.06)),alfa=Math.max(0,1-astro.n/900),
+est=+$('m').value<4?1+(1-f)*3:1,y=-astro.d;
+x.globalAlpha=alfa;x.fillStyle=`rgb(255,${Math.round(40+200*f)},${Math.round(30+200*f)})`;
+fato(y,est,f,x.fillStyle);x.globalAlpha=1;
+if(!(astro.n%10))$('rel').textContent=alfa>0?`O relógio dele, visto por ti, anda a ${Math.round(Math.max(1,Math.sqrt(f)*100))}% da velocidade normal.`:'Desapareceu da vista. Para ti, nunca o viste atravessar. Para ele, já atravessou.';
+if(!alfa)astro=null}
+x.restore();requestAnimationFrame(frame)}
+frame();
+c.onclick=e=>{const b=c.getBoundingClientRect(),px=e.clientX-b.left-W/2,py=e.clientY-b.top-H/2,r=Math.hypot(px,py)||1,v=Math.sqrt(R*5/r);
+sondas.push({x:px,y:py,vx:-py/r*v,vy:px/r*v,t:[]});if(sondas.length>10)sondas.shift()};
+$('am').onclick=()=>{const d=H/2-25;astro={d,d0:d,n:0}};
+$('cl').onclick=()=>{sondas=[];astro=null;$('rel').textContent='\u00a0'};
+for(const id of['t1','t2']){try{$(id).value=localStorage.getItem(id)||''}catch(e){}
+$(id).oninput=()=>{try{localStorage.setItem(id,$(id).value)}catch(e){}}}
+function fato(y,est,f,cor){x.save();x.translate(0,y);x.rotate(Math.sin(astro.d/14)*.5);x.scale(1.3/Math.sqrt(est),1.3*est);
+x.lineCap='round';x.strokeStyle=cor;x.lineWidth=5;x.beginPath();
+for(const[a,b,m,n,p,q]of[[-5,-5,-11,-3,-13,-10],[5,-5,11,0,12,7],[-3,6,-6,12,-5,19],[3,6,7,11,10,17]]){x.moveTo(a,b);x.lineTo(m,n);x.lineTo(p,q)}x.stroke();
+x.fillStyle='#777b8c';x.fillRect(-9,-10,18,15);x.fillStyle=cor;x.beginPath();x.roundRect(-6,-9,12,18,4);x.fill();x.beginPath();x.arc(0,-14,7,0,TAU);x.fill();
+x.fillStyle='#14213d';x.beginPath();x.ellipse(0,-14,5,4,0,0,TAU);x.fill();x.fillStyle='#ffd27a';x.fillRect(-3,-16,3,2);x.fillStyle='#d33';x.fillRect(-3,-4,6,3);x.restore()}
+const lim=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,suave=t=>t*t*(3-2*t);
+const rnd=(i,k=1)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v)};
+function tela(id,razao,min,max){const k=$(id),w=k.clientWidth;if(!w)return null;const h=Math.round(lim(w*razao,min,max)),d=Math.min(devicePixelRatio||1,2);
+if(k.width!==Math.round(w*d)||k.height!==Math.round(h*d)){k.width=Math.round(w*d);k.height=Math.round(h*d);k.style.height=h+'px'}
+const g=k.getContext('2d');g.setTransform(d,0,0,d,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='#03020a';g.fillRect(0,0,w,h);
+for(let i=0;i<90;i++){g.fillStyle=`rgba(210,218,255,${.15+rnd(i,3)*.5})`;g.fillRect(rnd(i)*w,rnd(i,2)*h,1.3,1.3)}return{g,w,h}}
+function disc(g,x0,y0,r,cor){g.fillStyle=cor;g.beginPath();g.arc(x0,y0,Math.max(0,r),0,TAU);g.fill()}
+function brilho(g,x0,y0,r,rgb,a=1){if(r<=0||a<=0)return;const q=g.createRadialGradient(x0,y0,0,x0,y0,r);q.addColorStop(0,`rgba(${rgb},${a})`);q.addColorStop(.4,`rgba(${rgb},${a*.35})`);q.addColorStop(1,`rgba(${rgb},0)`);disc(g,x0,y0,r,q)}
+/* superfície de estrela: halo, borda escurecida e grânulos */
+function estrela(g,x0,y0,r,cor,t,a=1){if(r<=0||a<=0)return;const c3=cor.join(',');g.save();g.globalAlpha=a;
+brilho(g,x0,y0,r*2.1,c3,.65);const q=g.createRadialGradient(x0-r*.15,y0-r*.15,0,x0,y0,r);
+q.addColorStop(0,`rgb(${cor.map(v=>Math.round(mix(v,255,.75)))})`);q.addColorStop(.6,`rgb(${c3})`);q.addColorStop(1,`rgb(${cor.map(v=>Math.round(v*.6))})`);disc(g,x0,y0,r,q);
+if(r>8){g.beginPath();g.arc(x0,y0,r,0,TAU);g.clip();for(let i=0;i<110;i++){const d=Math.sqrt(rnd(i,5))*r,an=rnd(i,6)*TAU+t*.05,p=.5+.5*Math.sin(t*(.6+rnd(i,7))+i);
+disc(g,x0+Math.cos(an)*d,y0+Math.sin(an)*d,r*(.03+rnd(i,8)*.07),i%3?`rgba(255,255,255,${p*.09})`:`rgba(60,10,0,${p*.13})`)}}g.restore()}
+function horizonte(g,x0,y0,r,t){brilho(g,x0,y0,r*2.6,'255,157,60',.55);g.save();g.translate(x0,y0);g.globalCompositeOperation='lighter';
+const anel=f=>{for(let i=0;i<260;i++){const p=1.35+rnd(i,9)*1.5,an=rnd(i,10)*TAU+t*2/p**1.5;if((Math.sin(an)>0)===f){g.fillStyle=`hsla(${48-p*8},100%,${85-p*12}%,.8)`;g.fillRect(Math.cos(an)*p*r,Math.sin(an)*p*r*.24,2,2)}}};
+anel(false);g.globalCompositeOperation='source-over';disc(g,0,0,r,'#000');g.strokeStyle='#ffd9a0';g.lineWidth=1.5;g.beginPath();g.arc(0,0,r*1.05,0,TAU);g.stroke();g.globalCompositeOperation='lighter';anel(true);g.restore()}
+function texto(g,s,x0,y0,al='center',cor='#cfc9ea',tam=12){g.font=`${tam}px Sora,system-ui,sans-serif`;g.textAlign=al;g.fillStyle=cor;g.fillText(s,x0,y0)}
+
+/* ---- vida de uma estrela ---- */
+const neb=['Nebulosa','Uma nuvem fria de gás e poeira começa a cair sobre si própria.','centenas de milhares de anos ou mais','-260 °C','anos-luz de largura','neb',0,[150,110,230]];
+const via=[[neb,
+['Protoestrela','O centro aquece enquanto o gás cai. Ainda não há fusão estável.','cerca de 50 milhões de anos','uns 3 000 °C','algumas vezes o Sol','proto',.2,[255,130,60]],
+['Estrela adulta','Funde hidrogénio em hélio. O Sol está a meio desta fase.','cerca de 10 mil milhões de anos','5 500 °C','1 Sol','star',.2,[255,214,110]],
+['Gigante vermelha','Acaba o hidrogénio no centro e a estrela incha. Pode engolir Mercúrio e Vénus.','cerca de mil milhões de anos','uns 3 000 °C','mais de 100 Sóis','star',.72,[255,95,45]],
+['Nebulosa planetária','Sem explodir, solta as camadas de fora em conchas coloridas.','uns 10 000 anos','gás a 10 000 °C','cerca de 1 ano-luz','planet',0,[90,220,200]],
+['Anã branca','Fica o caroço quente, do tamanho da Terra, a arrefecer muito devagar.','muitos milhares de milhões de anos','100 000 °C no início','como a Terra','anã',.07,[200,220,255]]],
+[neb,
+['Protoestrela','Com mais massa, tudo acontece muito mais depressa.','cerca de 100 000 anos','uns 5 000 °C','dezenas de Sóis','proto',.3,[255,160,80]],
+['Estrela azul','Muito quente e muito brilhante. Gasta o combustível a correr.','cerca de 16 milhões de anos','25 000 °C','uns 6 Sóis','star',.36,[150,185,255]],
+['Supergigante vermelha','O centro funde elementos cada vez mais pesados e a estrela incha imenso.','cerca de 1,5 milhões de anos','3 300 °C','centenas de Sóis','star',.82,[255,75,40]],
+['Supernova','O núcleo de ferro colapsa e a explosão atira as camadas para o espaço.','brilha durante meses','milhares de milhões de graus no centro','cresce sem parar','sn',0,[255,235,190]],
+['Estrela de neutrões','Sobra uma bola de neutrões esmagados, a rodar muito depressa.','praticamente para sempre','um milhão de graus à superfície','uns 20 km','ns',.06,[120,200,255]]],
+[neb,
+['Protoestrela','Um embrião enorme que junta gás a grande velocidade.','dezenas de milhares de anos','uns 10 000 °C','dezenas de Sóis','proto',.34,[255,200,140]],
+['Gigante azul','Dezenas de milhares de vezes mais brilhante que o Sol, ou mais.','cerca de 6 milhões de anos','35 000 °C','uns 10 Sóis','star',.46,[120,160,255]],
+['Supergigante vermelha','Incha tanto que, no lugar do Sol, passaria a órbita de Marte.','algumas centenas de milhares de anos','3 500 °C','cerca de 1 000 Sóis','star',.92,[255,70,40]],
+['Colapso','O núcleo cai em menos de um segundo. Pode haver supernova, ou a estrela apaga-se quase em silêncio.','menos de 1 segundo','mais de 10 mil milhões de graus','o núcleo encolhe','sn',0,[255,235,190]],
+['Buraco negro','Nada trava o núcleo. O gás que sobra pode formar um disco brilhante.','um tempo quase inimaginável','o horizonte é frio; o gás à volta, milhões de graus','dezenas de km','bh',.1,[255,160,60]]]];
+let vv=2,vtoca=false,vult='',vvel=1;
+function cenaVida(t,dt){const o=tela('v',.62,300,440);if(!o)return;const{g,w,h}=o;
+if(vtoca){const f=$('fase');f.value=Math.min(1000,+f.value+dt*(1000/30)*vvel);if(+f.value>=1000){vtoca=false;$('vplay').textContent='↺ Ver outra vez'}}
+const l=via[vv],pos=$('fase').value/1000*l.length,i=Math.min(l.length-1,Math.floor(pos)),p=lim(pos-i),[nome,txt,dur,temp,tam,tipo,rr,cor]=l[i],
+ant=l[Math.max(0,i-1)],U=Math.min(w,h-40)*.46,e=suave(lim(p*2.2));
+if(vult!==vv+':'+i){vult=vv+':'+i;$('ft').innerHTML=`<strong>${nome}.</strong> ${txt}`;$('vd').textContent=dur;$('vt').textContent=temp;$('vr').textContent=tam}
+g.save();g.translate(w/2,(h-30)/2);
+if(tipo==='neb'){g.globalCompositeOperation='lighter';for(let j=0;j<46;j++){const a=rnd(j)*TAU+t*.06*(j%2?1:.6),d=Math.sqrt(rnd(j,2))*U*1.35*(1-.55*p);
+brilho(g,Math.cos(a)*d*1.25,Math.sin(a)*d*.8,U*(.2+rnd(j,3)*.35),[cor,[70,130,230],[230,90,160]][j%3].join(','),.17)}brilho(g,0,0,U*.3*p,'255,200,150',p)}
+else if(tipo==='proto'){const r=U*mix(.08,rr,p);g.globalCompositeOperation='lighter';
+for(let j=0;j<420;j++){const q=(rnd(j)+t*.07)%1,d=r+(1-q)*U*1.3,a=rnd(j,2)*TAU+q*4+t*.3;g.fillStyle=`rgba(255,${120+j%100},90,${q*.8})`;g.fillRect(Math.cos(a)*d,Math.sin(a)*d*.3,2,2)}
+g.globalCompositeOperation='source-over';estrela(g,0,0,r*(1+.04*Math.sin(t*5)),cor,t)}
+else if(tipo==='star'){estrela(g,0,0,U*mix(ant[6]||rr,rr,e),cor.map((v,k)=>Math.round(mix(ant[7][k],v,e))),t)}
+else if(tipo==='planet'){estrela(g,0,0,U*mix(.6,.06,suave(lim(p*1.8))),[220,230,255],t);g.globalCompositeOperation='lighter';
+for(let j=0;j<700;j++){const s=j%2,a=rnd(j)*TAU,d=U*(.3+p*.85)*(s?1:.66)*(.92+rnd(j,2)*.16);g.fillStyle=s?`rgba(255,100,140,${1-p*.5})`:`rgba(80,230,200,${1-p*.5})`;g.fillRect(Math.cos(a)*d*1.15,Math.sin(a)*d*.9,2.4,2.4)}}
+else if(tipo==='anã'){estrela(g,0,0,U*rr,cor,t);texto(g,'anã branca',0,U*.4)}
+else if(tipo==='sn'){if(p<.25){estrela(g,0,0,U*mix(ant[6],.08,(p/.25)**2),ant[7],t)}else{const q=(p-.25)/.75;g.globalCompositeOperation='lighter';
+brilho(g,0,0,U*(.5+q*1.6),'255,220,170',1-q);g.strokeStyle=`rgba(170,210,255,${1-q})`;g.lineWidth=3;g.beginPath();g.arc(0,0,q*U*1.7,0,TAU);g.stroke();
+for(let j=0;j<800;j++){const a=rnd(j)*TAU,d=q**.7*U*(.4+rnd(j,2)*1.2);g.fillStyle=`hsla(${10+rnd(j,3)*45},100%,${75-q*30}%,${1-q*.8})`;g.fillRect(Math.cos(a)*d,Math.sin(a)*d,2.6,2.6)}brilho(g,0,0,U*.2,'255,255,255',1)}}
+else if(tipo==='ns'){const a=t*3;g.save();g.rotate(Math.sin(a)*.7);g.globalCompositeOperation='lighter';for(const d of[1,-1]){const q=g.createLinearGradient(0,0,0,d*U*1.3);q.addColorStop(0,'rgba(140,240,255,.85)');q.addColorStop(1,'rgba(140,240,255,0)');g.fillStyle=q;g.beginPath();g.moveTo(0,0);g.lineTo(-U*.18,d*U*1.3);g.lineTo(U*.18,d*U*1.3);g.fill()}g.restore();estrela(g,0,0,U*.14,cor,t*6)}
+else horizonte(g,0,0,U*.3,t);
+g.restore();
+const lw=(w-24)/l.length;l.forEach((f,j)=>{g.fillStyle=j<i?'#ff9d3c':'#2a2450';g.fillRect(12+j*lw,h-30,lw-4,4);if(j===i){g.fillStyle='#ff9d3c';g.fillRect(12+j*lw,h-30,(lw-4)*p,4)}});
+texto(g,`${i+1} de ${l.length}: ${nome}`,w/2,h-10,'center','#ffc27a')}
+for(const bt of document.querySelectorAll('[data-via]'))bt.onclick=()=>{vv=+bt.dataset.via;vult='';$('fase').value=0;for(const o of document.querySelectorAll('[data-via]'))o.setAttribute('aria-pressed',o===bt)};
+$('vplay').onclick=()=>{vtoca=!vtoca;if(vtoca&&+$('fase').value>=1000)$('fase').value=0;$('vplay').textContent=vtoca?'⏸ Pausar':'▶ Continuar'};
+$('fase').oninput=()=>{vtoca=false;$('vplay').textContent='▶ Continuar'};
+for(const bt of document.querySelectorAll('[data-vvel]'))bt.onclick=()=>{vvel=+bt.dataset.vvel;for(const o of document.querySelectorAll('[data-vvel]'))o.setAttribute('aria-pressed',o===bt)};
+
+/* ---- colapso ---- */
+const cam=[['H','hidrogénio','#3d5fc4'],['He','hélio','#2f9a9c'],['C','carbono','#5a9a48'],['Ne','néon','#b9a23a'],['O','oxigénio','#d0772f'],['Si','silício','#c4463a'],['Fe','ferro','#b9bcc9']];
+const rc=[1,.82,.66,.53,.42,.31,.2];
+const passos=[['Fusão de hidrogénio','Dura cerca de 7 milhões de anos. A pressão da fusão segura o peso da estrela.'],
+['Fusão de hélio','Cerca de 800 000 anos. O hélio do centro transforma-se em carbono e oxigénio.'],
+['Fusão de carbono','Uns 500 anos. O ritmo acelera muito.'],['Fusão de néon','Cerca de 1 ano.'],['Fusão de oxigénio','Uns 5 meses.'],
+['Fusão de silício','Menos de 1 dia. O produto é ferro.'],['Núcleo de ferro','Fundir ferro não dá energia. Quando o núcleo passa de cerca de 1,4 massas solares, já nada o segura.'],
+['Colapso','Em menos de um segundo, o núcleo cai de milhares de km para dezenas, a uma fração da velocidade da luz.'],
+['Ressalto','O centro fica tão denso que o material que cai bate e volta. Forma-se uma onda de choque que perde força.'],['','']];
+const fins=[['Supernova e buraco negro','Os neutrinos reanimam a onda de choque e a estrela explode. Parte do material volta a cair e o núcleo, pesado demais, torna-se um buraco negro.'],
+['Buraco negro sem explosão','A onda de choque morre. A estrela cai para dentro e quase desaparece. Há candidatos observados, como uma estrela que sumiu na galáxia NGC 6946.']];
+let fim=0,stoca=false,sult='',svel=1;
+function cenaSurge(t,dt){const o=tela('s',.68,320,460);if(!o)return;const{g,w,h}=o;
+if(stoca){const f=$('sf');f.value=Math.min(1000,+f.value+dt*(1000/32)*svel);if(+f.value>=1000){stoca=false;$('splay').textContent='↺ Ver outra vez'}}
+const pos=$('sf').value/100,i=Math.min(9,Math.floor(pos)),p=lim(pos-i);
+if(sult!==i+':'+fim){sult=i+':'+fim;const[a,b]=i===9?fins[fim]:passos[i];$('st').innerHTML=`<strong>${a}.</strong> ${b}`}
+const R0=Math.min(w*.34,h*.42),cx=w<520?w*.4:w/2,cy=h/2;g.save();g.translate(cx,cy);
+const camadas=(n,enc,a=1,esc=1)=>{g.globalAlpha=a;for(let k=0;k<n;k++){const r=R0*rc[k]*(k===6?enc:mix(1,enc,k/14))*esc*(1+.008*Math.sin(t*2+k));disc(g,0,0,r,cam[k][2])}g.globalAlpha=1};
+if(i<7){const n=Math.min(7,i+2),g0=i<6?suave(lim(p*2)):1;camadas(n-1,1);const k=n-1;if(i<6){disc(g,0,0,R0*rc[k]*g0,cam[k][2])}else camadas(7,1);
+brilho(g,0,0,R0*(i<6?.45:.3),i<6?'255,240,200':'255,255,255',(i<6?.75:.25+.3*p)*(.85+.15*Math.sin(t*6)));
+for(let k=0;k<n;k++){const r=R0*rc[k]*(k<6?(rc[k]+(k+1<n?rc[k+1]:0))/2/rc[k]:0),a=-.55;if(r){texto(g,cam[k][0],Math.cos(a)*r,Math.sin(a)*r+4,'center','#fff',11)}else texto(g,cam[k][0],0,4,'center','#14213d',12)}
+if(i<6)for(let j=0;j<16;j++){const a=j/16*TAU,r=R0*(1.08+.05*Math.sin(t*3));g.strokeStyle='#ffd27a88';g.lineWidth=2;g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(Math.cos(a)*(r+10),Math.sin(a)*(r+10));g.stroke()}}
+else if(i===7){const q=p*p;camadas(6,1-q*.12);disc(g,0,0,R0*rc[5]*(1-q*.12),'#1a0b12');disc(g,0,0,R0*mix(.2,.04,q),'#fff');brilho(g,0,0,R0*.3*(1-q*.5),'200,220,255',1);
+g.strokeStyle='#fff';g.lineWidth=2;for(let j=0;j<14;j++){const a=j/14*TAU,r=R0*mix(.34,.09,(p*3+j%2*.3)%1),dx=Math.cos(a),dy=Math.sin(a);g.beginPath();g.moveTo(dx*(r+12),dy*(r+12));g.lineTo(dx*r,dy*r);g.moveTo(dx*r+Math.cos(a+.6)*7,dy*r+Math.sin(a+.6)*7);g.lineTo(dx*r,dy*r);g.lineTo(dx*r+Math.cos(a-.6)*7,dy*r+Math.sin(a-.6)*7);g.stroke()}}
+else if(i===8){camadas(6,.9);disc(g,0,0,R0*.27,'#1a0b12');disc(g,0,0,R0*.05,'#cfe4ff');const r=R0*(.06+.34*Math.sin(Math.min(1,p*1.2)*Math.PI/2));g.strokeStyle=`rgba(255,255,255,${1-p*.6})`;g.lineWidth=6*(1-p)+1;g.beginPath();g.arc(0,0,r,0,TAU);g.stroke();brilho(g,0,0,R0*.25,'200,220,255',.8)}
+else if(fim===0){g.globalCompositeOperation='lighter';brilho(g,0,0,R0*(1+p*2),'255,220,170',Math.max(0,1-p*1.5));
+for(let j=0;j<1100;j++){const k=j%6,a=rnd(j)*TAU,d=R0*(rc[k]*rnd(j,2)**.3+p*(.7+rnd(j,3)*1.6));g.globalAlpha=1-p*.65;g.fillStyle=cam[k][2];g.fillRect(Math.cos(a)*d,Math.sin(a)*d,3.5,3.5)}g.globalAlpha=1;g.globalCompositeOperation='source-over';horizonte(g,0,0,R0*.12*suave(lim(p*1.5)),t)}
+else{const q=suave(lim(p*1.3));camadas(6,1,1-q,1-q*.9);horizonte(g,0,0,R0*mix(.05,.16,q),t)}
+g.restore();
+const x0=w-(w<520?54:92);if(i<7){cam.slice(0,Math.min(7,i+2)).forEach((c2,k)=>{const y=cy-72+k*24;disc(g,x0,y,6,c2[2]);texto(g,w<520?c2[0]:c2[1],x0+12,y+4,'left')})}}
+for(const bt of document.querySelectorAll('[data-fim]'))bt.onclick=()=>{fim=+bt.dataset.fim;if(+$('sf').value<900){$('sf').value=780;stoca=true;$('splay').textContent='⏸ Pausar'}else{$('sf').value=900;stoca=true;$('splay').textContent='⏸ Pausar'}for(const o of document.querySelectorAll('[data-fim]'))o.setAttribute('aria-pressed',o===bt)};
+$('splay').onclick=()=>{stoca=!stoca;if(stoca&&+$('sf').value>=1000)$('sf').value=0;$('splay').textContent=stoca?'⏸ Pausar':'▶ Continuar'};
+$('sf').oninput=()=>{stoca=false;$('splay').textContent='▶ Continuar'};
+for(const bt of document.querySelectorAll('[data-svel]'))bt.onclick=()=>{svel=+bt.dataset.svel;for(const o of document.querySelectorAll('[data-svel]'))o.setAttribute('aria-pressed',o===bt)};
+
+/* ---- buraco branco ---- */
+let sb=[],relogio=0,inv=false;
+const textoB=()=>$('bt').innerHTML=inv?'<strong>Filme ao contrário.</strong> À esquerda, a matéria agora sai: o buraco negro passou a comportar-se como um branco. E vice-versa.':'<strong>À esquerda</strong>, tudo cai e não volta. <strong>À direita</strong>, a matéria só sai.';
+function cenaBranco(t,dt){const o=tela('b',.55,300,400);if(!o)return;const{g,w,h}=o,R2=Math.min(w/2,h)*.11,far=Math.min(w/4,h/2)*1.15;relogio+=dt*(inv?-1:1);
+for(const lado of[0,1]){g.save();g.beginPath();g.rect(lado*w/2,0,w/2,h);g.clip();g.translate(w/4+lado*w/2,h/2);
+const entra=(lado===0)!==inv,cor=lado?'170,225,255':'255,160,70';brilho(g,0,0,R2*(lado?4.2:2.8),cor,lado?.8:.45);g.globalCompositeOperation='lighter';
+for(let j=0;j<240;j++){let q=((relogio*.16*(lado?-1:1)+rnd(j,lado+1))%1+1)%1; /* q: 0 longe, 1 na borda */
+const pos=v=>{const d=R2+(far-R2)*(1-v)**1.4,a=rnd(j,4)*TAU+v*v*3*(lado?-1:1);return[Math.cos(a)*d,Math.sin(a)*d]};const sent=(lado?-1:1)*(inv?-1:1),A=pos(q),B=pos(lim(q-sent*.05));
+g.strokeStyle=`rgba(${cor},${.15+.75*(lado?.3+q*.7:q)})`;g.lineWidth=1.6;g.beginPath();g.moveTo(...B);g.lineTo(...A);g.stroke()}
+g.globalCompositeOperation='source-over';if(lado){disc(g,0,0,R2,'#eaf7ff');brilho(g,0,0,R2*1.8,'255,255,255',.7)}else{disc(g,0,0,R2,'#000');g.strokeStyle='#ffd9a0';g.lineWidth=1.5;g.beginPath();g.arc(0,0,R2*1.07,0,TAU);g.stroke()}
+g.restore();texto(g,lado?'Buraco branco':'Buraco negro',w/4+lado*w/2,22,'center',lado?'#aee1ff':'#ffc27a',13);texto(g,entra?'só se entra':'só se sai',w/4+lado*w/2,h-12)}
+g.fillStyle='#3b3366';g.fillRect(w/2-.5,34,1,h-60);
+sb=sb.filter(s=>{s.t+=dt;const cx=w/4+s.lado*w/2,d0=Math.max(s.d,R2*2);let d,a,al=1;
+if(!s.lado){const q=s.t/2.2;d=d0*(1-q*q);a=s.a+q*q*5;if(d<=R2)return false}
+else{const q=Math.min(1,s.t/2);d=R2*1.25+(d0-R2*1.25)*(1-q)**3;a=s.a+suave(q);if(s.t>2){d=R2*1.25+Math.max(0,s.t-3.2)**2*60;al=lim(1-(s.t-4)/1.2)}if(s.t>5.2)return false}
+g.globalAlpha=al;brilho(g,cx+Math.cos(a)*d,h/2+Math.sin(a)*d,12,'120,255,190',1);disc(g,cx+Math.cos(a)*d,h/2+Math.sin(a)*d,3,'#d9ffe9');g.globalAlpha=1;return true})}
+$('b').onclick=e=>{const k=$('b').getBoundingClientRect(),px=e.clientX-k.left,py=e.clientY-k.top,lado=px>k.width/2?1:0,dx=px-(k.width/4+lado*k.width/2),dy=py-k.height/2;
+sb.push({lado,d:Math.hypot(dx,dy),a:Math.atan2(dy,dx),t:0});if(sb.length>12)sb.shift();
+$('bt').innerHTML=lado?'<strong>A sonda não consegue entrar.</strong> Chega junto à borda, trava e acaba varrida pelo que sai.':'<strong>A sonda cai.</strong> Depois de passar a borda, nenhum sinal dela volta.'};
+$('inv').onclick=()=>{inv=!inv;sb=[];$('inv').setAttribute('aria-pressed',inv);textoB()};textoB();
+
+/* ---- estrela de neutrões ---- */
+let fi=0,hist=[],ac=null,somOn=false,antes=0,colapso=0,nult='';
+function clique(){const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(190,n);o.frequency.exponentialRampToValueAtTime(50,n+.07);v.gain.setValueAtTime(.35,n);v.gain.exponentialRampToValueAtTime(.001,n+.09);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+.1)}
+$('som').onclick=()=>{somOn=!somOn;if(somOn){ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}$('som').setAttribute('aria-pressed',somOn);$('som').textContent=somOn?'🔊 Som ligado':'🔈 Ouvir o pulsar'};
+function cenaNeutroes(t,dt){const o=tela('n',.72,340,470);if(!o)return;const{g,w,h}=o,m=+$('mn').value,morto=m>2.25;
+colapso=lim(colapso+(morto?dt*.8:-dt*2));const est=morto?'x':m>2?'q':'ok';$('mno').textContent=m.toLocaleString('pt')+' massas solares';
+if(nult!==est){nult=est;$('nt').innerHTML={ok:'<strong>Estável.</strong> Os neutrões, muito apertados, ainda aguentam a gravidade.',q:'<strong>No limite.</strong> As estrelas de neutrões mais pesadas que se mediram têm pouco mais de 2 massas solares.',x:'<strong>Colapsou.</strong> Passou do limite (entre 2 e 3 massas solares, o valor exato ainda se discute). Agora é um buraco negro e o pulsar calou-se.'}[est]}
+const gh=h-92,cx=w/2,cy=gh/2+6,U=Math.min(w,gh)*.5,al=.61;fi+=dt*+$('rot').value*TAU*(morto?0:1);
+const M=[Math.sin(al)*Math.cos(fi),Math.cos(al),Math.sin(al)*Math.sin(fi)],obs=[0,Math.cos(al),Math.sin(al)],sinal=morto?0:Math.max(0,M[0]*obs[0]+M[1]*obs[1]+M[2]*obs[2])**60;
+if(somOn&&!morto&&Math.floor((fi-Math.PI/2)/TAU)!==antes){clique()}antes=Math.floor((fi-Math.PI/2)/TAU);
+const r=U*.17*(1-(m-1.4)*.12)*(1-colapso);
+const feixe=s=>{const ex=M[0]*s,ey=-M[1]*s,L=U*1.35,n=Math.hypot(ex,ey)||1,px=-ey/n*U*.17,py=ex/n*U*.17,q=g.createLinearGradient(cx,cy,cx+ex*L,cy+ey*L);
+q.addColorStop(0,'rgba(150,240,255,.9)');q.addColorStop(1,'rgba(150,240,255,0)');g.fillStyle=q;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+ex*L+px,cy+ey*L+py);g.lineTo(cx+ex*L-px,cy+ey*L-py);g.fill()};
+g.strokeStyle='#4a4380';g.setLineDash([4,6]);g.beginPath();g.moveTo(cx,cy-U);g.lineTo(cx,cy+U);g.stroke();g.setLineDash([]);
+if(!morto){g.save();g.translate(cx,cy);g.rotate(Math.atan2(M[0],M[1]));g.strokeStyle='rgba(130,160,255,.3)';for(const L of[1.7,2.5,3.5])for(const s of[1,-1]){g.beginPath();for(let k=0;k<=40;k++){const th=.35+k/40*(Math.PI-.7),rr=r*L*Math.sin(th)**2;g.lineTo(s*rr*Math.sin(th),rr*Math.cos(th))}g.stroke()}g.restore()}
+g.globalCompositeOperation='lighter';if(!morto)for(const s of[1,-1])if(M[2]*s<0)feixe(s);
+g.globalCompositeOperation='source-over';if(colapso<1){estrela(g,cx,cy,r,[110,185,255],fi/3);if(!morto)disc(g,cx+M[0]*r*.9*(M[2]>0?1:-1),cy-M[1]*r*.9*(M[2]>0?1:-1),r*.14,'#fff')}
+if(colapso>0){horizonte(g,cx,cy,U*.13*colapso,t)}
+g.globalCompositeOperation='lighter';if(!morto)for(const s of[1,-1])if(M[2]*s>=0)feixe(s);brilho(g,cx,cy,U*1.4,'220,250,255',sinal*.7);g.globalCompositeOperation='source-over';
+hist.push(sinal);while(hist.length>240)hist.shift();g.fillStyle='#0c0a1e';g.fillRect(0,gh+14,w,h-gh-14);
+g.strokeStyle='#7dffb0';g.lineWidth=2;g.beginPath();hist.forEach((v,k)=>g.lineTo(w-(hist.length-1-k)*(w/240),h-14-v*52));g.stroke();
+texto(g,'Sinal que chega à Terra',12,gh+30,'left');disc(g,w-20,gh+28,6,`rgba(125,255,176,${.15+sinal*.85})`)}
+
+/* um só ciclo: desenha apenas o separador visível */
+const cenas={vida:cenaVida,surge:cenaSurge,branco:cenaBranco,neutroes:cenaNeutroes};let ult=0;
+function outras(T){const dt=Math.min(.05,(T-ult)/1000||0);ult=T;for(const id in cenas)if(!$(id).hidden)cenas[id](calmo?2:T/1000,calmo&&id!=='vida'&&id!=='surge'?dt*.2:dt);requestAnimationFrame(outras)}
+requestAnimationFrame(outras);
+const abas=document.querySelectorAll('[data-t]');
+function abrir(n){if(![...abas].some(a=>a.dataset.t===n))n='beira';for(const a of abas){const on=a.dataset.t===n;a.setAttribute('aria-selected',on);$(a.dataset.t).hidden=!on}size()}
+for(const a of abas)a.onclick=()=>{abrir(a.dataset.t);try{history.replaceState(null,'','#'+a.dataset.t)}catch(e){}};
+addEventListener('hashchange',()=>abrir(location.hash.slice(1)));abrir(location.hash.slice(1));
+</script>
+</body>
+</html>
