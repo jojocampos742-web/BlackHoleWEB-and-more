@@ -1,1 +1,5 @@
-horizontedeeventos.pt
+horizontedeeventos.pt.      3600  IN  A      185.199.108.153
+horizontedeeventos.pt.      3600  IN  A      185.199.109.153
+horizontedeeventos.pt.      3600  IN  A      185.199.110.153
+horizontedeeventos.pt.      3600  IN  A      185.199.111.153
+www.horizontedeeventos.pt.  3600  IN  CNAME  jojocampos742-web.github.io.
